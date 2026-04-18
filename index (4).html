@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — Analytics Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --bg:#08090c;
+  --surface:#0f1117;
+  --card:#141720;
+  --border:#1e2130;
+  --accent:#00e5ff;
+  --accent2:#7b61ff;
+  --accent3:#ff6b6b;
+  --green:#00ff9d;
+  --text:#f0f2ff;
+  --muted:#6b7280;
+  --dim:#3a3f52;
+}
+
+html{scroll-behavior:smooth;overflow-x:hidden}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Syne',sans-serif;
+  cursor:none;
+  overflow-x:hidden;
+}
+
+/* CUSTOM CURSOR */
+#cursor{
+  position:fixed;
+  width:12px;height:12px;
+  background:var(--accent);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:transform 0.1s ease, width 0.3s ease, height 0.3s ease, background 0.3s ease;
+  mix-blend-mode:exclusion;
+}
+#cursor-trail{
+  position:fixed;
+  width:36px;height:36px;
+  border:1.5px solid var(--accent);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:left 0.12s ease, top 0.12s ease, width 0.3s ease, height 0.3s ease, border-color 0.3s ease, opacity 0.3s ease;
+  opacity:0.5;
+}
+body:has(a:hover) #cursor,
+body:has(button:hover) #cursor{width:20px;height:20px;background:var(--accent2)}
+body:has(a:hover) #cursor-trail,
+body:has(button:hover) #cursor-trail{width:56px;height:56px;border-color:var(--accent2);opacity:0.3}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  padding:20px 48px;
+  display:flex;align-items:center;justify-content:space-between;
+  z-index:100;
+  background:linear-gradient(to bottom,rgba(8,9,12,0.95),transparent);
+  backdrop-filter:blur(12px);
+}
+.logo{
+  font-size:20px;font-weight:800;letter-spacing:-0.03em;
+  color:var(--text);
+}
+.logo span{color:var(--accent)}
+nav ul{list-style:none;display:flex;gap:36px}
+nav a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;transition:color 0.2s}
+nav a:hover{color:var(--accent)}
+.nav-cta{
+  background:var(--accent);color:#000;
+  padding:8px 20px;border-radius:100px;
+  font-size:13px;font-weight:600;letter-spacing:0.04em;
+  text-transform:uppercase;text-decoration:none;
+  transition:all 0.2s;
+}
+.nav-cta:hover{background:var(--text);color:#000}
+
+/* HERO */
+.hero{
+  min-height:100vh;
+  display:flex;align-items:center;
+  padding:120px 48px 80px;
+  position:relative;
+  overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 60% 40%,rgba(0,229,255,0.06) 0%,transparent 70%),
+             radial-gradient(ellipse 50% 40% at 20% 80%,rgba(123,97,255,0.08) 0%,transparent 60%);
+}
+.grid-lines{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,0.02) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,0.02) 1px,transparent 1px);
+  background-size:64px 64px;
+}
+.hero-content{
+  position:relative;z-index:1;
+  max-width:680px;
+}
+.badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);
+  padding:6px 16px;border-radius:100px;
+  font-size:12px;font-weight:500;color:var(--accent);letter-spacing:0.06em;text-transform:uppercase;
+  margin-bottom:32px;
+}
+.badge::before{content:'';width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+h1{
+  font-size:clamp(52px,6vw,88px);
+  font-weight:800;
+  line-height:1.0;
+  letter-spacing:-0.04em;
+  margin-bottom:28px;
+}
+h1 .line{display:block;overflow:hidden}
+h1 .line span{display:block}
+.accent-word{color:var(--accent)}
+.hero p{
+  font-size:18px;color:var(--muted);line-height:1.7;
+  margin-bottom:48px;max-width:520px;
+  font-family:'DM Mono',monospace;font-weight:300;
+}
+.hero-btns{display:flex;gap:16px;align-items:center}
+.btn-primary{
+  background:var(--accent);color:#000;
+  padding:14px 32px;border-radius:8px;
+  font-weight:700;font-size:15px;letter-spacing:-0.01em;
+  text-decoration:none;transition:all 0.3s;
+  border:none;cursor:none;
+}
+.btn-primary:hover{background:var(--text);transform:translateY(-2px)}
+.btn-ghost{
+  color:var(--muted);font-size:14px;
+  display:flex;align-items:center;gap:8px;
+  text-decoration:none;transition:color 0.2s;
+}
+.btn-ghost:hover{color:var(--text)}
+.btn-ghost::after{content:'→';font-size:16px;transition:transform 0.2s}
+.btn-ghost:hover::after{transform:translateX(4px)}
+
+.hero-stats{
+  position:absolute;right:48px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:24px;
+  z-index:1;
+}
+.stat-pill{
+  background:var(--card);border:1px solid var(--border);
+  padding:16px 24px;border-radius:12px;
+  min-width:180px;
+}
+.stat-pill .num{font-size:28px;font-weight:800;letter-spacing:-0.03em;color:var(--text)}
+.stat-pill .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:4px}
+.stat-pill .delta{font-size:12px;color:var(--green);font-family:'DM Mono',monospace;margin-top:6px}
+
+/* SECTION SHARED */
+section{padding:100px 48px}
+.section-label{
+  font-size:11px;font-weight:500;color:var(--accent);
+  letter-spacing:0.12em;text-transform:uppercase;
+  margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.section-label::before{content:'';height:1px;width:32px;background:var(--accent)}
+h2{
+  font-size:clamp(36px,4vw,56px);font-weight:800;
+  letter-spacing:-0.03em;line-height:1.1;
+  margin-bottom:16px;
+}
+.subtitle{font-size:17px;color:var(--muted);line-height:1.7;max-width:560px;font-family:'DM Mono',monospace;font-weight:300}
+
+/* METRICS SECTION */
+.metrics-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:16px;
+  margin-top:64px;
+}
+.metric-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:32px 28px;
+  position:relative;overflow:hidden;
+  transition:transform 0.3s, border-color 0.3s;
+}
+.metric-card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.metric-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  opacity:0;transition:opacity 0.3s;
+}
+.metric-card:hover::before{opacity:1}
+.metric-icon{
+  width:40px;height:40px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:24px;font-size:18px;
+}
+.ic-blue{background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2)}
+.ic-purple{background:rgba(123,97,255,0.1);border:1px solid rgba(123,97,255,0.2)}
+.ic-red{background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.2)}
+.ic-green{background:rgba(0,255,157,0.1);border:1px solid rgba(0,255,157,0.2)}
+.metric-val{font-size:42px;font-weight:800;letter-spacing:-0.03em;line-height:1}
+.metric-name{font-size:13px;color:var(--muted);margin-top:8px;letter-spacing:0.02em}
+.metric-delta{
+  font-size:12px;font-family:'DM Mono',monospace;
+  margin-top:16px;display:flex;align-items:center;gap:4px;
+}
+.up{color:var(--green)}.down{color:var(--accent3)}
+
+/* CHART SECTION */
+.chart-section{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.chart-grid{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:64px}
+.chart-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px}
+.chart-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.chart-title{font-size:16px;font-weight:600}
+.chart-subtitle{font-size:12px;color:var(--muted);margin-top:4px;font-family:'DM Mono',monospace}
+.chart-tag{
+  font-size:11px;font-family:'DM Mono',monospace;
+  padding:4px 12px;border-radius:100px;background:rgba(0,229,255,0.08);
+  border:1px solid rgba(0,229,255,0.2);color:var(--accent);
+}
+
+/* SVG CHART */
+.bar-chart{width:100%;height:220px}
+.bar-fill{transition:height 1s ease, y 1s ease}
+
+/* DONUT */
+.donut-wrap{display:flex;flex-direction:column;align-items:center;gap:24px}
+.donut-legend{width:100%}
+.legend-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+.legend-dot{width:8px;height:8px;border-radius:50%;margin-right:10px;flex-shrink:0}
+.legend-label{display:flex;align-items:center;color:var(--muted)}
+.legend-val{font-weight:600;font-family:'DM Mono',monospace;color:var(--text)}
+
+/* TABLE SECTION */
+.table-section{padding:100px 48px}
+.data-table{
+  width:100%;border-collapse:collapse;margin-top:48px;
+  font-size:14px;
+}
+.data-table th{
+  text-align:left;padding:14px 20px;
+  border-bottom:1px solid var(--border);
+  font-size:11px;font-weight:500;color:var(--muted);
+  letter-spacing:0.08em;text-transform:uppercase;
+}
+.data-table td{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.04)}
+.data-table tr:hover td{background:rgba(255,255,255,0.02)}
+.status{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;border-radius:100px;font-size:11px;font-weight:500;
+}
+.status-active{background:rgba(0,255,157,0.1);color:var(--green);border:1px solid rgba(0,255,157,0.2)}
+.status-pending{background:rgba(255,199,0,0.1);color:#ffc700;border:1px solid rgba(255,199,0,0.2)}
+.status-inactive{background:rgba(255,107,107,0.1);color:var(--accent3);border:1px solid rgba(255,107,107,0.2)}
+.avatar{
+  width:32px;height:32px;border-radius:50%;
+  background:var(--dim);display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;margin-right:10px;
+}
+.user-cell{display:flex;align-items:center}
+.progress-bar{
+  height:4px;background:var(--dim);border-radius:2px;width:100px;overflow:hidden;
+}
+.progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+
+/* ACTIVITY */
+.activity-section{background:var(--surface);border-top:1px solid var(--border)}
+.activity-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:64px}
+.activity-feed{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px}
+.feed-item{
+  display:flex;gap:16px;padding:16px 0;
+  border-bottom:1px solid var(--border);
+}
+.feed-item:last-child{border-bottom:none}
+.feed-dot{
+  width:8px;height:8px;border-radius:50%;
+  flex-shrink:0;margin-top:6px;
+}
+.feed-body{flex:1}
+.feed-title{font-size:14px;font-weight:500;margin-bottom:4px}
+.feed-time{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
+.feed-amount{font-size:14px;font-weight:700;font-family:'DM Mono',monospace;color:var(--green)}
+
+/* MINI SPARKLINE BARS */
+.spark{display:flex;align-items:flex-end;gap:3px;height:40px}
+.spark-bar{width:6px;border-radius:2px;background:var(--accent);opacity:0.5;transition:opacity 0.2s}
+.spark-bar:last-child{opacity:1}
+
+/* HEATMAP */
+.heatmap-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:24px}
+.heat-cell{
+  aspect-ratio:1;border-radius:3px;
+  transition:transform 0.2s;
+}
+.heat-cell:hover{transform:scale(1.3)}
+
+/* FOOTER */
+footer{
+  padding:60px 48px;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+}
+.footer-logo{font-size:18px;font-weight:800;letter-spacing:-0.03em}
+.footer-logo span{color:var(--accent)}
+.footer-text{font-size:12px;color:var(--dim);font-family:'DM Mono',monospace}
+
+/* SCROLL ANIMATIONS */
+.reveal{
+  opacity:0;transform:translateY(40px);
+  transition:opacity 0.8s cubic-bezier(0.16,1,0.3,1),transform 0.8s cubic-bezier(0.16,1,0.3,1);
+}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-left{opacity:0;transform:translateX(-40px);transition:opacity 0.8s ease,transform 0.8s ease}
+.reveal-left.visible{opacity:1;transform:translateX(0)}
+.reveal-right{opacity:0;transform:translateX(40px);transition:opacity 0.8s ease,transform 0.8s ease}
+.reveal-right.visible{opacity:1;transform:translateX(0)}
+.stagger-1{transition-delay:0.1s}
+.stagger-2{transition-delay:0.2s}
+.stagger-3{transition-delay:0.3s}
+.stagger-4{transition-delay:0.4s}
+
+/* COUNTER ANIMATION */
+.counter{font-variant-numeric:tabular-nums}
+
+/* SCROLL INDICATOR */
+.scroll-indicator{
+  position:absolute;bottom:40px;left:48px;
+  display:flex;align-items:center;gap:12px;
+  font-size:11px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;
+  font-family:'DM Mono',monospace;
+}
+.scroll-line{
+  width:1px;height:48px;background:linear-gradient(to bottom,var(--accent),transparent);
+  animation:scrollLine 1.8s ease infinite;
+}
+@keyframes scrollLine{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* FLOATING ORBS */
+.orb{
+  position:absolute;border-radius:50%;
+  filter:blur(80px);pointer-events:none;
+  animation:float 8s ease-in-out infinite;
+}
+.orb1{width:300px;height:300px;background:rgba(0,229,255,0.06);right:10%;top:20%;animation-delay:0s}
+.orb2{width:200px;height:200px;background:rgba(123,97,255,0.08);right:30%;bottom:10%;animation-delay:-3s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-30px)}}
+
+/* PROGRESS RING */
+.ring-container{position:relative;width:120px;height:120px;margin:0 auto 16px}
+.ring-text{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.ring-pct{font-size:24px;font-weight:800}
+.ring-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* MINI MAP SPARKLINE */
+.line-chart-mini{overflow:visible}
+
+/* TAG ROW */
+.tag-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
+.tag{
+  padding:6px 16px;border-radius:100px;
+  font-size:11px;font-weight:500;letter-spacing:0.06em;
+  background:var(--card);border:1px solid var(--border);color:var(--muted);
+  transition:all 0.2s;
+}
+.tag:hover{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">NEX<span>US</span></div>
+  <ul>
+    <li><a href="#metrics">Metrics</a></li>
+    <li><a href="#charts">Analytics</a></li>
+    <li><a href="#users">Users</a></li>
+    <li><a href="#activity">Activity</a></li>
+  </ul>
+  <a href="#" class="nav-cta">Live Demo</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="grid-lines"></div>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+
+  <div class="hero-content">
+    <div class="badge">● Real-time Analytics Platform</div>
+    <h1>
+      <div class="line"><span>Data that</span></div>
+      <div class="line"><span class="accent-word">moves fast.</span></div>
+      <div class="line"><span>Insights</span></div>
+      <div class="line"><span>that last.</span></div>
+    </h1>
+    <p>Track every metric, visualize every pattern, and make decisions at the speed of your data — all in one unified dashboard.</p>
+    <div class="hero-btns">
+      <a href="#metrics" class="btn-primary">Explore Dashboard</a>
+      <a href="#charts" class="btn-ghost">View Analytics</a>
+    </div>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat-pill reveal stagger-1">
+      <div class="num">$4.2M</div>
+      <div class="lbl">Monthly Revenue</div>
+      <div class="delta">↑ +18.4% vs last month</div>
+    </div>
+    <div class="stat-pill reveal stagger-2">
+      <div class="num">98.7%</div>
+      <div class="lbl">Uptime SLA</div>
+      <div class="delta">↑ +0.2% this quarter</div>
+    </div>
+    <div class="stat-pill reveal stagger-3">
+      <div class="num">142k</div>
+      <div class="lbl">Active Users</div>
+      <div class="delta">↑ +6,847 new this week</div>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    Scroll to explore
+  </div>
+</section>
+
+<!-- METRICS -->
+<section id="metrics" style="padding:100px 48px">
+  <div class="section-label reveal">Performance Overview</div>
+  <h2 class="reveal">Key Metrics</h2>
+  <p class="subtitle reveal">Everything that matters, distilled into numbers that drive action.</p>
+
+  <div class="tag-row reveal">
+    <div class="tag">Daily Active</div>
+    <div class="tag">Weekly Growth</div>
+    <div class="tag">Conversion</div>
+    <div class="tag">Churn Rate</div>
+    <div class="tag">Revenue</div>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card reveal stagger-1">
+      <div class="metric-icon ic-blue">📊</div>
+      <div class="metric-val" style="color:var(--accent)"><span class="counter" data-target="142389">0</span></div>
+      <div class="metric-name">Total Active Users</div>
+      <div class="metric-delta up">↑ 12.4% vs last week</div>
+    </div>
+    <div class="metric-card reveal stagger-2">
+      <div class="metric-icon ic-purple">💰</div>
+      <div class="metric-val" style="color:var(--accent2)">$<span class="counter" data-target="4218">0</span>K</div>
+      <div class="metric-name">Monthly Recurring Revenue</div>
+      <div class="metric-delta up">↑ 18.4% MoM growth</div>
+    </div>
+    <div class="metric-card reveal stagger-3">
+      <div class="metric-icon ic-green">✅</div>
+      <div class="metric-val" style="color:var(--green)"><span class="counter" data-target="94">0</span>%</div>
+      <div class="metric-name">Conversion Rate</div>
+      <div class="metric-delta up">↑ 3.1% improvement</div>
+    </div>
+    <div class="metric-card reveal stagger-4">
+      <div class="metric-icon ic-red">⚡</div>
+      <div class="metric-val" style="color:var(--accent3)"><span class="counter" data-target="213">0</span>ms</div>
+      <div class="metric-name">Avg Response Time</div>
+      <div class="metric-delta down">↓ Needs attention</div>
+    </div>
+  </div>
+
+  <!-- Progress Rings Row -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px">
+    <div class="metric-card reveal stagger-1" style="padding:24px;text-align:center">
+      <div class="ring-container">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--dim)" stroke-width="8"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="8"
+            stroke-dasharray="314" stroke-dashoffset="47" stroke-linecap="round"
+            transform="rotate(-90 60 60)" class="ring-arc" data-offset="47"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct" style="color:var(--accent)">85%</div>
+          <div class="ring-lbl">Retention</div>
+        </div>
+      </div>
+    </div>
+    <div class="metric-card reveal stagger-2" style="padding:24px;text-align:center">
+      <div class="ring-container">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--dim)" stroke-width="8"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--accent2)" stroke-width="8"
+            stroke-dasharray="314" stroke-dashoffset="94" stroke-linecap="round"
+            transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct" style="color:var(--accent2)">70%</div>
+          <div class="ring-lbl">NPS Score</div>
+        </div>
+      </div>
+    </div>
+    <div class="metric-card reveal stagger-3" style="padding:24px;text-align:center">
+      <div class="ring-container">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--dim)" stroke-width="8"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--green)" stroke-width="8"
+            stroke-dasharray="314" stroke-dashoffset="28" stroke-linecap="round"
+            transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct" style="color:var(--green)">91%</div>
+          <div class="ring-lbl">Uptime</div>
+        </div>
+      </div>
+    </div>
+    <div class="metric-card reveal stagger-4" style="padding:24px;text-align:center">
+      <div class="ring-container">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--dim)" stroke-width="8"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--accent3)" stroke-width="8"
+            stroke-dasharray="314" stroke-dashoffset="188" stroke-linecap="round"
+            transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct" style="color:var(--accent3)">40%</div>
+          <div class="ring-lbl">Churn Risk</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHARTS -->
+<section id="charts" class="chart-section">
+  <div class="section-label reveal">Data Visualization</div>
+  <h2 class="reveal">Analytics Overview</h2>
+  <p class="subtitle reveal">Revenue trends, user distribution, and growth patterns at a glance.</p>
+
+  <div class="chart-grid">
+    <div class="chart-box reveal-left">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Revenue Growth — 2024</div>
+          <div class="chart-subtitle">Monthly recurring revenue in thousands</div>
+        </div>
+        <span class="chart-tag">↑ 18.4% YoY</span>
+      </div>
+      <svg class="bar-chart" id="barChart" viewBox="0 0 560 220" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#7b61ff" stop-opacity="0.7"/>
+          </linearGradient>
+        </defs>
+        <!-- Grid -->
+        <line x1="0" y1="40" x2="560" y2="40" stroke="#1e2130" stroke-width="1"/>
+        <line x1="0" y1="90" x2="560" y2="90" stroke="#1e2130" stroke-width="1"/>
+        <line x1="0" y1="140" x2="560" y2="140" stroke="#1e2130" stroke-width="1"/>
+        <line x1="0" y1="190" x2="560" y2="190" stroke="#1e2130" stroke-width="1"/>
+        <!-- Labels -->
+        <text x="0" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Jan</text>
+        <text x="46" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Feb</text>
+        <text x="92" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Mar</text>
+        <text x="138" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Apr</text>
+        <text x="184" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">May</text>
+        <text x="230" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Jun</text>
+        <text x="276" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Jul</text>
+        <text x="322" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Aug</text>
+        <text x="368" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Sep</text>
+        <text x="414" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Oct</text>
+        <text x="460" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Nov</text>
+        <text x="506" y="195" fill="#6b7280" font-size="10" font-family="DM Mono">Dec</text>
+        <!-- Bars (data: revenue growth Jan-Dec) -->
+        <rect class="bar-fill" x="2" y="120" width="28" height="70" rx="3" fill="url(#barGrad)" data-y="120" data-h="70"/>
+        <rect class="bar-fill" x="48" y="110" width="28" height="80" rx="3" fill="url(#barGrad)" data-y="110" data-h="80"/>
+        <rect class="bar-fill" x="94" y="95" width="28" height="95" rx="3" fill="url(#barGrad)" data-y="95" data-h="95"/>
+        <rect class="bar-fill" x="140" y="100" width="28" height="90" rx="3" fill="url(#barGrad)" data-y="100" data-h="90"/>
+        <rect class="bar-fill" x="186" y="85" width="28" height="105" rx="3" fill="url(#barGrad)" data-y="85" data-h="105"/>
+        <rect class="bar-fill" x="232" y="70" width="28" height="120" rx="3" fill="url(#barGrad)" data-y="70" data-h="120"/>
+        <rect class="bar-fill" x="278" y="60" width="28" height="130" rx="3" fill="url(#barGrad)" data-y="60" data-h="130"/>
+        <rect class="bar-fill" x="324" y="50" width="28" height="140" rx="3" fill="url(#barGrad)" data-y="50" data-h="140"/>
+        <rect class="bar-fill" x="370" y="45" width="28" height="145" rx="3" fill="url(#barGrad)" data-y="45" data-h="145"/>
+        <rect class="bar-fill" x="416" y="35" width="28" height="155" rx="3" fill="url(#barGrad)" data-y="35" data-h="155"/>
+        <rect class="bar-fill" x="462" y="25" width="28" height="165" rx="3" fill="url(#barGrad)" data-y="25" data-h="165"/>
+        <rect class="bar-fill" x="508" y="15" width="28" height="175" rx="3" fill="url(#barGrad)" data-y="15" data-h="175"/>
+        <!-- Trend Line -->
+        <polyline points="16,120 62,110 108,95 154,100 200,85 246,70 292,60 338,50 384,45 430,35 476,25 522,15"
+          fill="none" stroke="#00e5ff" stroke-width="2" stroke-dasharray="4 2" opacity="0.4"/>
+      </svg>
+    </div>
+
+    <div class="chart-box reveal-right">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Traffic Sources</div>
+          <div class="chart-subtitle">User acquisition channels</div>
+        </div>
+      </div>
+      <div class="donut-wrap">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--dim)" stroke-width="20"/>
+          <!-- Organic: 38% -->
+          <circle cx="80" cy="80" r="60" fill="none" stroke="#00e5ff" stroke-width="20"
+            stroke-dasharray="143 234" stroke-dashoffset="0" transform="rotate(-90 80 80)"/>
+          <!-- Paid: 27% -->
+          <circle cx="80" cy="80" r="60" fill="none" stroke="#7b61ff" stroke-width="20"
+            stroke-dasharray="102 275" stroke-dashoffset="-143" transform="rotate(-90 80 80)"/>
+          <!-- Social: 20% -->
+          <circle cx="80" cy="80" r="60" fill="none" stroke="#00ff9d" stroke-width="20"
+            stroke-dasharray="75 302" stroke-dashoffset="-245" transform="rotate(-90 80 80)"/>
+          <!-- Referral: 15% -->
+          <circle cx="80" cy="80" r="60" fill="none" stroke="#ff6b6b" stroke-width="20"
+            stroke-dasharray="57 320" stroke-dashoffset="-320" transform="rotate(-90 80 80)"/>
+          <text x="80" y="75" text-anchor="middle" fill="#f0f2ff" font-size="20" font-weight="800" font-family="Syne">142k</text>
+          <text x="80" y="93" text-anchor="middle" fill="#6b7280" font-size="10" font-family="DM Mono">Total</text>
+        </svg>
+        <div class="donut-legend" style="width:100%">
+          <div class="legend-item">
+            <span class="legend-label"><span class="legend-dot" style="background:#00e5ff"></span>Organic Search</span>
+            <span class="legend-val">38%</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-label"><span class="legend-dot" style="background:#7b61ff"></span>Paid Ads</span>
+            <span class="legend-val">27%</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-label"><span class="legend-dot" style="background:#00ff9d"></span>Social Media</span>
+            <span class="legend-val">20%</span>
+          </div>
+          <div class="legend-item" style="border:none">
+            <span class="legend-label"><span class="legend-dot" style="background:#ff6b6b"></span>Referral</span>
+            <span class="legend-val">15%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Heatmap -->
+  <div class="chart-box reveal" style="margin-top:24px">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">User Activity Heatmap — Last 12 Weeks</div>
+        <div class="chart-subtitle">Engagement intensity by day</div>
+      </div>
+      <span class="chart-tag">Real-time</span>
+    </div>
+    <div style="display:flex;gap:4px;align-items:flex-start">
+      <div style="display:flex;flex-direction:column;gap:4px;margin-top:2px">
+        <span style="font-size:10px;color:var(--muted);height:16px;display:flex;align-items:center;font-family:'DM Mono',monospace">Mon</span>
+        <span style="font-size:10px;color:var(--muted);height:16px;display:flex;align-items:center;font-family:'DM Mono',monospace">Tue</span>
+        <span style="font-size:10px;color:var(--muted);height:16px;display:flex;align-items:center;font-family:'DM Mono',monospace">Wed</span>
+        <span style="font-size:10px;color:var(--muted);height:16px;display:flex;align-items:center;font-family:'DM Mono',monospace">Thu</span>
+        <span style="font-size:10px;color:var(--muted);height:16px;display:flex;align-items:center;font-family:'DM Mono',monospace">Fri</span>
+        <span style="font-size:10px;color:var(--muted);height:16px;display:flex;align-items:center;font-family:'DM Mono',monospace">Sat</span>
+        <span style="font-size:10px;color:var(--muted);height:16px;display:flex;align-items:center;font-family:'DM Mono',monospace">Sun</span>
+      </div>
+      <div id="heatmap" style="display:grid;grid-template-columns:repeat(12,1fr);gap:4px;flex:1"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:16px;font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">
+      Less
+      <div style="display:flex;gap:3px">
+        <div style="width:12px;height:12px;border-radius:2px;background:rgba(0,229,255,0.1)"></div>
+        <div style="width:12px;height:12px;border-radius:2px;background:rgba(0,229,255,0.25)"></div>
+        <div style="width:12px;height:12px;border-radius:2px;background:rgba(0,229,255,0.45)"></div>
+        <div style="width:12px;height:12px;border-radius:2px;background:rgba(0,229,255,0.7)"></div>
+        <div style="width:12px;height:12px;border-radius:2px;background:#00e5ff"></div>
+      </div>
+      More
+    </div>
+  </div>
+</section>
+
+<!-- USERS TABLE -->
+<section id="users" class="table-section">
+  <div class="section-label reveal">User Management</div>
+  <h2 class="reveal">Top Accounts</h2>
+  <p class="subtitle reveal">Your highest-value users ranked by engagement and revenue contribution.</p>
+
+  <div class="reveal" style="background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-top:48px">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:14px;font-weight:600">Active Users <span style="color:var(--muted);font-weight:400">(24)</span></span>
+      <div style="display:flex;gap:8px">
+        <span style="padding:6px 14px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);border-radius:100px;font-size:11px;color:var(--accent)">Export CSV</span>
+        <span style="padding:6px 14px;background:var(--surface);border:1px solid var(--border);border-radius:100px;font-size:11px;color:var(--muted)">Filter</span>
+      </div>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Status</th>
+          <th>Revenue</th>
+          <th>Sessions</th>
+          <th>Engagement</th>
+          <th>Joined</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="user-cell"><div class="avatar" style="background:rgba(0,229,255,0.15);color:var(--accent)">AK</div><div><div style="font-weight:500">Arjun Kapoor</div><div style="font-size:11px;color:var(--muted)">arjun@techco.in</div></div></div></td>
+          <td><span class="status status-active">● Active</span></td>
+          <td style="font-family:'DM Mono',monospace;color:var(--green)">$12,480</td>
+          <td style="font-family:'DM Mono',monospace">1,842</td>
+          <td><div class="progress-bar"><div class="progress-fill" style="width:92%"></div></div></td>
+          <td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace">Jan 2024</td>
+        </tr>
+        <tr>
+          <td><div class="user-cell"><div class="avatar" style="background:rgba(123,97,255,0.15);color:var(--accent2)">PS</div><div><div style="font-weight:500">Priya Sharma</div><div style="font-size:11px;color:var(--muted)">priya@startup.io</div></div></div></td>
+          <td><span class="status status-active">● Active</span></td>
+          <td style="font-family:'DM Mono',monospace;color:var(--green)">$9,220</td>
+          <td style="font-family:'DM Mono',monospace">1,341</td>
+          <td><div class="progress-bar"><div class="progress-fill" style="width:78%"></div></div></td>
+          <td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace">Feb 2024</td>
+        </tr>
+        <tr>
+          <td><div class="user-cell"><div class="avatar" style="background:rgba(0,255,157,0.12);color:var(--green)">RV</div><div><div style="font-weight:500">Ravi Verma</div><div style="font-size:11px;color:var(--muted)">ravi@enterprise.com</div></div></div></td>
+          <td><span class="status status-pending">◐ Pending</span></td>
+          <td style="font-family:'DM Mono',monospace;color:var(--green)">$7,890</td>
+          <td style="font-family:'DM Mono',monospace">980</td>
+          <td><div class="progress-bar"><div class="progress-fill" style="width:65%;background:linear-gradient(90deg,#ffc700,#ff9500)"></div></div></td>
+          <td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace">Mar 2024</td>
+        </tr>
+        <tr>
+          <td><div class="user-cell"><div class="avatar" style="background:rgba(255,107,107,0.12);color:var(--accent3)">NP</div><div><div style="font-weight:500">Nisha Patel</div><div style="font-size:11px;color:var(--muted)">nisha@design.co</div></div></div></td>
+          <td><span class="status status-inactive">✕ Inactive</span></td>
+          <td style="font-family:'DM Mono',monospace;color:var(--muted)">$3,410</td>
+          <td style="font-family:'DM Mono',monospace">342</td>
+          <td><div class="progress-bar"><div class="progress-fill" style="width:28%;background:var(--accent3)"></div></div></td>
+          <td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace">Apr 2024</td>
+        </tr>
+        <tr>
+          <td><div class="user-cell"><div class="avatar" style="background:rgba(0,229,255,0.15);color:var(--accent)">SM</div><div><div style="font-weight:500">Siddharth Mehta</div><div style="font-size:11px;color:var(--muted)">sid@saas.dev</div></div></div></td>
+          <td><span class="status status-active">● Active</span></td>
+          <td style="font-family:'DM Mono',monospace;color:var(--green)">$6,700</td>
+          <td style="font-family:'DM Mono',monospace">1,100</td>
+          <td><div class="progress-bar"><div class="progress-fill" style="width:71%"></div></div></td>
+          <td style="color:var(--muted);font-size:12px;font-family:'DM Mono',monospace">Jan 2024</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ACTIVITY -->
+<section id="activity" class="activity-section">
+  <div class="section-label reveal">Live Feed</div>
+  <h2 class="reveal">Recent Activity</h2>
+  <p class="subtitle reveal">Real-time events across your platform.</p>
+
+  <div class="activity-grid">
+    <div class="activity-feed reveal-left">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <div style="font-size:14px;font-weight:600">Transaction Stream</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--green);font-family:'DM Mono',monospace">
+          <span style="width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 1.5s infinite"></span>
+          LIVE
+        </div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--green)"></div>
+        <div class="feed-body">
+          <div class="feed-title">New subscription — Pro Plan</div>
+          <div class="feed-time">2 minutes ago · arjun@techco.in</div>
+        </div>
+        <div class="feed-amount">+₹8,400</div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--accent)"></div>
+        <div class="feed-body">
+          <div class="feed-title">Upgrade — Enterprise Plan</div>
+          <div class="feed-time">14 minutes ago · ravi@enterprise.com</div>
+        </div>
+        <div class="feed-amount">+₹24,000</div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--accent2)"></div>
+        <div class="feed-body">
+          <div class="feed-title">API Credits purchased</div>
+          <div class="feed-time">31 minutes ago · priya@startup.io</div>
+        </div>
+        <div class="feed-amount">+₹2,100</div>
+      </div>
+      <div class="feed-item">
+        <div class="feed-dot" style="background:var(--accent3)"></div>
+        <div class="feed-body">
+          <div class="feed-title">Subscription cancelled</div>
+          <div class="feed-time">1 hour ago · nisha@design.co</div>
+        </div>
+        <div class="feed-amount" style="color:var(--accent3)">−₹3,400</div>
+      </div>
+      <div class="feed-item" style="border:none">
+        <div class="feed-dot" style="background:var(--green)"></div>
+        <div class="feed-body">
+          <div class="feed-title">New signup — Free Trial</div>
+          <div class="feed-time">2 hours ago · sid@saas.dev</div>
+        </div>
+        <div class="feed-amount" style="color:var(--muted)">$0</div>
+      </div>
+    </div>
+
+    <div class="activity-feed reveal-right">
+      <div style="font-size:14px;font-weight:600;margin-bottom:24px">Platform Health</div>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+            <span style="color:var(--muted)">API Gateway</span>
+            <span style="color:var(--green);font-family:'DM Mono',monospace">99.9% ↑</span>
+          </div>
+          <div style="height:6px;background:var(--dim);border-radius:3px">
+            <div style="height:100%;width:99.9%;background:var(--green);border-radius:3px"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+            <span style="color:var(--muted)">Database Cluster</span>
+            <span style="color:var(--accent);font-family:'DM Mono',monospace">98.2% ↑</span>
+          </div>
+          <div style="height:6px;background:var(--dim);border-radius:3px">
+            <div style="height:100%;width:98.2%;background:var(--accent);border-radius:3px"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+            <span style="color:var(--muted)">CDN Network</span>
+            <span style="color:var(--accent2);font-family:'DM Mono',monospace">97.5% ↑</span>
+          </div>
+          <div style="height:6px;background:var(--dim);border-radius:3px">
+            <div style="height:100%;width:97.5%;background:var(--accent2);border-radius:3px"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+            <span style="color:var(--muted)">Email Service</span>
+            <span style="color:#ffc700;font-family:'DM Mono',monospace">88.1% →</span>
+          </div>
+          <div style="height:6px;background:var(--dim);border-radius:3px">
+            <div style="height:100%;width:88.1%;background:#ffc700;border-radius:3px"></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+            <span style="color:var(--muted)">Auth Server</span>
+            <span style="color:var(--accent3);font-family:'DM Mono',monospace">72.3% ↓</span>
+          </div>
+          <div style="height:6px;background:var(--dim);border-radius:3px">
+            <div style="height:100%;width:72.3%;background:var(--accent3);border-radius:3px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--border)">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Weekly user growth</div>
+        <div class="spark">
+          <div class="spark-bar" style="height:30%"></div>
+          <div class="spark-bar" style="height:45%"></div>
+          <div class="spark-bar" style="height:38%"></div>
+          <div class="spark-bar" style="height:60%"></div>
+          <div class="spark-bar" style="height:52%"></div>
+          <div class="spark-bar" style="height:70%"></div>
+          <div class="spark-bar" style="height:65%"></div>
+          <div class="spark-bar" style="height:80%"></div>
+          <div class="spark-bar" style="height:72%"></div>
+          <div class="spark-bar" style="height:88%"></div>
+          <div class="spark-bar" style="height:82%"></div>
+          <div class="spark-bar" style="height:100%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:6px;font-family:'DM Mono',monospace">
+          <span>12 weeks ago</span><span>Now</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-logo">NEX<span>US</span></div>
+    <div class="footer-text" style="margin-top:8px">Built for teams that move fast</div>
+  </div>
+  <div style="display:flex;gap:32px">
+    <a href="#" style="color:var(--muted);text-decoration:none;font-size:13px;transition:color 0.2s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">Privacy</a>
+    <a href="#" style="color:var(--muted);text-decoration:none;font-size:13px;transition:color 0.2s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">Terms</a>
+    <a href="#" style="color:var(--muted);text-decoration:none;font-size:13px;transition:color 0.2s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">Support</a>
+  </div>
+  <div class="footer-text">© 2024 Nexus Analytics. All rights reserved.</div>
+</footer>
+
+<script>
+// CUSTOM CURSOR
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursor-trail');
+let mx=0,my=0,tx=0,ty=0;
+
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cursor.style.left=mx+'px';cursor.style.top=my+'px';
+});
+function animateTrail(){
+  tx+=(mx-tx)*0.12;ty+=(my-ty)*0.12;
+  trail.style.left=tx+'px';trail.style.top=ty+'px';
+  requestAnimationFrame(animateTrail);
+}
+animateTrail();
+
+// SCROLL REVEAL
+const reveals=document.querySelectorAll('.reveal,.reveal-left,.reveal-right');
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')});
+},{threshold:0.12});
+reveals.forEach(el=>io.observe(el));
+
+// COUNTER ANIMATION
+function animateCounter(el){
+  const target=+el.dataset.target;
+  const duration=1800;
+  const start=performance.now();
+  function update(now){
+    const elapsed=now-start;
+    const prog=Math.min(elapsed/duration,1);
+    const ease=1-Math.pow(1-prog,4);
+    el.textContent=Math.floor(ease*target).toLocaleString();
+    if(prog<1)requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+const counterObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      animateCounter(e.target);
+      counterObs.unobserve(e.target);
+    }
+  });
+},{threshold:0.5});
+document.querySelectorAll('.counter').forEach(el=>counterObs.observe(el));
+
+// HEATMAP GENERATION
+const heatmap=document.getElementById('heatmap');
+const intensities=[0.05,0.1,0.2,0.3,0.5,0.7,0.9,1.0];
+for(let row=0;row<7;row++){
+  for(let col=0;col<12;col++){
+    const val=intensities[Math.floor(Math.random()*intensities.length)];
+    const cell=document.createElement('div');
+    cell.className='heat-cell';
+    cell.style.height='16px';
+    cell.style.background=`rgba(0,229,255,${val})`;
+    cell.title=`${Math.round(val*100)}% activity`;
+    heatmap.appendChild(cell);
+  }
+}
+
+// BAR CHART ANIMATE ON SCROLL
+const bars=document.querySelectorAll('.bar-fill');
+bars.forEach(b=>{
+  b.setAttribute('y',190);
+  b.setAttribute('height',0);
+});
+const chartObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      bars.forEach((b,i)=>{
+        setTimeout(()=>{
+          b.setAttribute('y',b.dataset.y);
+          b.setAttribute('height',b.dataset.h);
+        },i*60);
+      });
+      chartObs.disconnect();
+    }
+  });
+},{threshold:0.3});
+const barChart=document.getElementById('barChart');
+if(barChart)chartObs.observe(barChart);
+
+// HERO TEXT STAGGER ANIMATION
+document.querySelectorAll('h1 .line span').forEach((el,i)=>{
+  el.style.transform='translateY(100%)';
+  el.style.transition=`transform 0.9s cubic-bezier(0.16,1,0.3,1) ${i*0.12}s`;
+  setTimeout(()=>{el.style.transform='translateY(0)'},50);
+});
+
+// SMOOTH SCROLL
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{
+    const id=a.getAttribute('href').slice(1);
+    const target=document.getElementById(id);
+    if(target){e.preventDefault();target.scrollIntoView({behavior:'smooth'})}
+  });
+});
+</script>
+</body>
+</html>
